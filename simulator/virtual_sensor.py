@@ -6,13 +6,15 @@ from datetime import datetime, timezone
 import paho.mqtt.client as mqtt
 
 
-BROKER_HOST = "localhost"
+BROKER_HOST = "broker.hivemq.com"
 BROKER_PORT = 1883
-TOPIC = "faculty/room/A101/telemetry"
+TOPIC = "finki-digitalen-bliznak-2026/faculty/room/A101/telemetry"
+
+
 
 DEVICE_ID = "sensor_01"
 ROOM_ID = "A101"
-PUBLISH_INTERVAL = 5
+PUBLISH_INTERVAL = 10
 
 
 def generate_sensor_data():
@@ -44,13 +46,16 @@ def main():
 
             payload = json.dumps(sensor_data)
 
-            result = client.publish(TOPIC, payload, qos=1)
-            result.wait_for_publish(timeout=5)
+            try:
+                result = client.publish(TOPIC, payload, qos=1)
+                result.wait_for_publish(timeout=5)
 
-            if result.is_published():
-                print("Published:", payload)
-            else:
-                print("Message not confirmed")
+                if result.is_published():
+                    print("Published:", payload)
+                else:
+                    print("Message not confirmed")
+            except RuntimeError as error:
+                print("Connection lost, retrying:", error)
 
             time.sleep(PUBLISH_INTERVAL)
 

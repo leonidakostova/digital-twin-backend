@@ -10,9 +10,9 @@ from data_processor import process_sensor_data
 from database import init_database, save_sensor_data
 
 
-BROKER_HOST = "localhost"
+BROKER_HOST = "broker.hivemq.com"
 BROKER_PORT = 1883
-TOPIC = "faculty/room/+/telemetry"
+TOPIC = "finki-digitalen-bliznak-2026/faculty/room/+/telemetry"
 
 
 def on_connect(client, userdata, flags, reason_code, properties):

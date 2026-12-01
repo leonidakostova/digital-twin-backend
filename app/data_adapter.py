@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 
 def adapt_sensor_data(raw_data: dict) -> dict:
 
@@ -23,7 +25,8 @@ def adapt_sensor_data(raw_data: dict) -> dict:
         "power_w": raw_data.get("power_w",
                                 raw_data.get("power")),
 
-        "timestamp": raw_data.get("timestamp")
+        "timestamp": raw_data.get("timestamp") or datetime.now(timezone.utc).isoformat()
+
     }
 
     return adapted_data
