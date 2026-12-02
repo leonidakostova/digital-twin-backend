@@ -1,5 +1,4 @@
 
-from datetime import datetime
 
 from pydantic import BaseModel, Field, AwareDatetime
 
@@ -16,6 +15,15 @@ class SensorData(BaseModel):
     power_w: float = Field(ge=0)
 
     timestamp: AwareDatetime
+
+
+    # Dopolnitelni podatoci od Wokwi (moze da gi nema kaj simulatorot)
+    light: float | None = Field(default=None, ge=0)
+    motion: bool | None = None
+    ventilation: bool | None = None
+    heating: bool | None = None
+    cooling: bool | None = None
+    lighting: bool | None = None
 
 
 if __name__ == "__main__":

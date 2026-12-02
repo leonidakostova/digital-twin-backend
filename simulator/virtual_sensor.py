@@ -8,29 +8,44 @@ import paho.mqtt.client as mqtt
 
 BROKER_HOST = "broker.hivemq.com"
 BROKER_PORT = 1883
-TOPIC = "finki-digitalen-bliznak-2026/faculty/room/A101/telemetry"
+DEVICE_ID = "simulator"
+ROOM_ID = "A"
+TOPIC = f"smartclassroom/test/{DEVICE_ID}/room/{ROOM_ID}/telemetry"
+PUBLISH_INTERVAL = 5
 
-
-
-DEVICE_ID = "sensor_01"
-ROOM_ID = "A101"
-PUBLISH_INTERVAL = 10
+# Ista simulirana potrosuvacka kako vo Wokwi
+POWER = {"ventilation": 100, "heating": 2000, "cooling": 1500, "lighting": 200}
 
 
 def generate_sensor_data():
+    temperature = round(random.uniform(16, 30), 2)
+    occupancy = random.choice([True, False])
+
+    devices = {
+        "ventilation": random.choice([True, False]),
+        "heating": temperature < 18,
+        "cooling": temperature > 26,
+        "lighting": random.choice([True, False]),
+    }
+
+    power_w = sum(POWER[name] for name, on in devices.items() if on)
+
     return {
-        "device_id": DEVICE_ID,
         "room_id": ROOM_ID,
-        "temperature": round(random.uniform(20, 28), 2),
+        "temperature": temperature,
         "humidity": round(random.uniform(35, 65), 2),
-        "occupancy": random.choice([True, False]),
-        "power_w": round(random.uniform(200, 1500), 2),
-        "timestamp": datetime.now(timezone.utc).isoformat()
+        "light": round(random.uniform(0, 800), 1),
+        "motion": occupancy,
+        "occupancy": occupancy,
+        **devices,
+        "power_w": power_w,
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     }
 
 
 def main():
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,client_id="virtual_sensor_01")
+
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
 
     client.connect(BROKER_HOST, BROKER_PORT, 60)
     client.loop_start()

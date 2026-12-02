@@ -5,8 +5,13 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager, closing
 
-from database import get_connection, init_database
+#from database import get_connection, init_database
 
+from datetime import datetime, timezone
+
+from database import (get_connection, init_database, save_decision,
+                      BOOL_COLUMNS)
+from decision_engine import decide, DecisionError
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -26,7 +31,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=False,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"]
 )
 
@@ -34,8 +39,9 @@ app.add_middleware(
 def format_record(record):
     data = dict(record)
 
-    data["occupancy"] = bool(data["occupancy"])
-    data["energy_waste"] = bool(data["energy_waste"])
+    for column in BOOL_COLUMNS:
+        if data.get(column) is not None:
+            data[column] = bool(data[column])
     data["alerts"] = json.loads(data["alerts"])
 
     return data
@@ -160,3 +166,63 @@ def get_alerts(
         """, (limit,)).fetchall()
 
         return [format_record(record) for record in records]
+
+
+
+# ---------------- System One (Jev / Clef) ----------------
+
+def format_decision(record):
+    data = dict(record)
+    data["action_probabilities"] = json.loads(data["action_probabilities"])
+    return data
+
+
+@app.post("/rooms/{room_id}/decision")
+def create_room_decision(room_id: str):
+    # Sekoj povik trosi krediti!
+    with closing(get_connection()) as connection:
+        record = connection.execute("""
+            SELECT *
+            FROM sensor_data
+            WHERE room_id = ?
+            ORDER BY id DESC
+            LIMIT 1
+        """, (room_id,)).fetchone()
+
+    if record is None:
+        raise HTTPException(status_code=404, detail="Room data not found")
+
+    latest = format_record(record)
+
+    try:
+        decision = decide(latest)
+    except DecisionError as error:
+        raise HTTPException(status_code=502, detail=str(error))
+
+    created_at = datetime.now(timezone.utc).isoformat()
+    decision_id = save_decision(room_id, latest["id"], created_at, decision)
+
+    return {
+        "id": decision_id,
+        "room_id": room_id,
+        "sensor_data_id": latest["id"],
+        "created_at": created_at,
+        **decision,
+    }
+
+
+@app.get("/rooms/{room_id}/decision")
+def get_latest_room_decision(room_id: str):
+    with closing(get_connection()) as connection:
+        record = connection.execute("""
+            SELECT *
+            FROM decisions
+            WHERE room_id = ?
+            ORDER BY id DESC
+            LIMIT 1
+        """, (room_id,)).fetchone()
+
+    if record is None:
+        raise HTTPException(status_code=404, detail="No decision yet")
+
+    return format_decision(record)
