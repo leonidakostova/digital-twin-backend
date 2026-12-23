@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дигитален близнак – факултет</title>
+<meta name="claude:search" content="Интерактивен 3D модел на кат од факултет за дигитален близнак, со училница, лабораторија, кабинети, мебел, прозорци и сенки. Просториите добиваат топлинска мапа за температура, влажност, светлина, зафатеност или моќност, од симулација или од FastAPI backend преку GET барања, со состојба на вентилација, греење, ладење и осветлување. Изглед на BMS контролна табла за паметна училница, IoT демо.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: прецизна инженерска контролна табла, мирна, без украси
+   IDEA: BMS контролна соба за паметен факултет, со архитектонски макет
+   PICTURE: голем 3D макет на катот со мебел, сенки и топлинска мапа
+   COLOUR and TYPE: кобалтна лента, бело/мастило, топлинска скала; Space Grotesk + Inter
+   LAYOUT: тесна лента со наслов, 3D сцена лево, панел со податоци десно, под тоа тек на податоци */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf6);--mut:light-dark(#566075,#8f99ad);--card:light-dark(#ffffff,#111628);--line:light-dark(#dbe1ec,#232b42);--zone:light-dark(#eef2ff,#141b33);--blue:#1240e0;--scene:light-dark(#dfe5ef,#0d1222);--red:light-dark(#d1241b,#ff5a4f);--ok:light-dark(#0a7a45,#3ddc84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button,input{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer}input{font-size:16px;width:100%}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.note{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.strip{background:var(--blue);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+.strip h1{font-size:clamp(22px,3vw,32px)}
+.strip p{margin:0;font-size:14px;opacity:.88}
+</style>
+<header class="strip">
+  <h1>Дигитален близнак: паметен факултет, кат 1</h1>
+  <p><span id="clock">--:--:--</span> · извор: <span id="srcLbl">симулација</span></p>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px max(4vw,16px);max-width:1480px;margin:0 auto}
+.stage{position:relative;background:var(--scene);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:620px}
+#v{position:absolute;inset:0}#v canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;background:color-mix(in srgb,var(--card) 90%,transparent);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:12px;line-height:1.3;white-space:nowrap;text-align:center}
+.lab b{display:block;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+.lab.al{border-color:var(--red);color:var(--red)}
+.lab.sel{box-shadow:0 0 0 2px var(--blue)}
+.lab.live span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:1px}
+.tools{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.tools>*{pointer-events:auto}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.legend{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;width:220px}
+.legend .bar{height:10px;border-radius:5px;background:linear-gradient(90deg,hsl(220 75% 52%),hsl(150 65% 45%),hsl(60 85% 50%),hsl(28 90% 52%),hsl(0 80% 50%));margin:4px 0}
+.legend .ends{display:flex;justify-content:space-between;color:var(--mut)}
+.hint{position:absolute;top:10px;left:12px;font-size:13px;color:var(--mut);background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 8px;border-radius:6px}
+@media(max-width:1050px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{min-height:500px}}
+@media(max-width:600px){.lab span{display:none}.legend{width:100%}.hint{display:none}}
+</style>
+<main class="wrap">
+  <section class="stage" aria-label="3D модел на катот">
+    <div id="v"></div>
+    <div id="labels"></div>
+    <div class="hint">Влечи за ротација · тркалце за зум · десен клик за поместување · клик на просторија</div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Мерење">
+        <button data-m="t" aria-pressed="true">Температура</button>
+        <button data-m="hum" aria-pressed="false">Влажност</button>
+        <button data-m="lux" aria-pressed="false">Светлина</button>
+        <button data-m="occ" aria-pressed="false">Зафатеност</button>
+        <button data-m="pw" aria-pressed="false">Моќност</button>
+      </div>
+      <div class="seg">
+        <button id="heat" aria-pressed="true">Топлинска мапа</button>
+        <button id="walls">Високи ѕидови</button>
+        <button id="reset">Ресетирај поглед</button>
+      </div>
+      <div class="legend"><div id="lgT">Температура</div><div class="bar"></div><div class="ends"><span id="lgA">15 °C</span><span id="lgB">32 °C</span></div></div>
+    </div>
+  </section>
+
+<style>
+aside{display:grid;gap:16px;align-content:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:18px;margin-bottom:10px}
+.rooms{list-style:none;margin:0;padding:0}
+.rooms li button{width:100%;display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:0;border-radius:6px;background:none;min-height:40px;padding:0 8px}
+.rooms li button:hover{background:var(--zone)}
+.rooms li button.on{background:var(--zone);box-shadow:inset 3px 0 0 var(--blue)}
+.dot{width:12px;height:12px;border-radius:3px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.al .num{color:var(--red);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.stats div{background:var(--zone);border-radius:8px;padding:8px}
+.stats small{display:block;color:var(--mut);font-size:12px}
+.stats b{font-family:"Space Grotesk",sans-serif;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.acts span{font-size:13px;padding:5px 10px;border-radius:999px;background:var(--zone);color:var(--mut)}
+.acts span.on{background:var(--blue);color:#fff}
+.fig{position:relative;height:110px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#status{font-size:14px;margin:8px 0 0}
+.log{list-style:none;margin:0;padding:0;font-size:14px}
+.log li{padding:6px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.log li:first-child{border-top:0}
+.log time{color:var(--mut);font-variant-numeric:tabular-nums}
+.log .r{color:var(--red)}
+.src{display:flex;gap:6px;margin-bottom:10px}.src button{flex:1}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:8px;margin-bottom:8px}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+#connMsg{font-size:14px;margin:6px 0 0}
+details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;color:var(--blue);font-weight:500}
+pre{background:var(--zone);border-radius:8px;padding:10px;font-size:12.5px;line-height:1.45;overflow-x:auto;margin:6px 0}
+</style>
+  <aside>
+    <div class="card">
+      <h2 id="dName">Училница A</h2>
+      <div class="stats">
+        <div><small>Температура</small><b id="dT">–</b></div>
+        <div><small>Влажност</small><b id="dH">–</b></div>
+        <div><small>Светлина</small><b id="dL">–</b></div>
+        <div><small>Зафатеност</small><b id="dO">–</b></div>
+        <div><small>Моќност</small><b id="dP">–</b></div>
+        <div><small>Ажурирано</small><b id="dTs">–</b></div>
+      </div>
+      <div class="acts" id="acts"></div>
+      <div class="fig"><svg id="spark" role="img" aria-label="Историја на мерењето"></svg></div>
+      <p class="note" id="sparkL">Последни мерења</p>
+      <p id="status"></p>
+    </div>
+
+    <div class="card">
+      <h2>Извор на податоци</h2>
+      <div class="src" role="group" aria-label="Извор">
+        <button id="srcSim" aria-pressed="true">Симулација</button>
+        <button id="srcApi" aria-pressed="false">FastAPI backend</button>
+      </div>
+      <div class="row">
+        <div><label for="url">Адреса на backend</label><input id="url" value="http://localhost:8000" spellcheck="false"></div>
+        <div><label for="ivl">Секунди</label><input id="ivl" type="number" min="1" max="60" value="3"></div>
+      </div>
+      <p id="connMsg" class="note">Се користат симулирани податоци.</p>
+      <details>
+        <summary>Како се поврзува со вашиот API</summary>
+        <p class="note">Прво се чита <code>GET /rooms</code> за листата простории, па на секои неколку секунди <code>GET /rooms/{room_id}/latest</code> за секоја. Полиња што се користат (исти како во Wokwi): <code>temperature, humidity, light, occupancy, motion, ventilation, heating, cooling, lighting, power_w, timestamp</code>.</p>
+        <p class="note">ID од backend-от се поврзуваат со просториите во моделот преку <code>ROOM_MAP</code> на почетокот од скриптата. Кодови во моделот: <span id="codes"></span>.</p>
+        <p class="note">Во FastAPI додајте CORS, инаку прелистувачот го блокира барањето:</p>
+        <pre>from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)</pre>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Простории</h2>
+      <ul class="rooms" id="list"></ul>
+    </div>
+    <div class="card">
+      <h2>Дневник на аларми</h2>
+      <ul class="log" id="log"><li><time>–</time><span class="note">Нема аларми засега.</span></li></ul>
+    </div>
+    <p class="note">Распоредот на катот е примерен; во режим симулација и податоците се примерни.</p>
+  </aside>
+</main>
+
+<style>
+.arch{max-width:1480px;margin:0 auto;padding:8px max(4vw,16px) 48px}
+.arch h2{font-size:24px;margin-bottom:12px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.flow div{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:14px}
+.flow h3{font-size:16px;margin-bottom:4px}
+.flow p{margin:0;font-size:14px;color:var(--mut)}
+@media(max-width:800px){.flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:480px){.flow{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="arch">
+  <h2>Тек на податоците во вашиот проект</h2>
+  <div class="flow">
+    <div><h3>1. Wokwi ESP32</h3><p>DHT22, DS18B20, фотоотпорник и PIR; на секои 5 секунди праќа JSON за просторија A.</p></div>
+    <div><h3>2. MQTT broker</h3><p><code>broker.hivemq.com</code>, тема <code>smartclassroom/test/…/room/A/telemetry</code>.</p></div>
+    <div><h3>3. FastAPI backend</h3><p>Ги прима пораките и ги дава на <code>localhost:8000</code> преку <code>/rooms</code> и <code>/rooms/{id}/latest</code>.</p></div>
+    <div><h3>4. 3D приказ</h3><p>Оваа страница прави GET на секои неколку секунди и го бои катот.</p></div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ===== ПОДЕСУВАЊА ЗА ВАШИОТ BACKEND ===== */
+const API={list:'/rooms',latest:'/rooms/{id}/latest'};
+// room_id од backend-от  ->  код на просторија во моделот
+const ROOM_MAP={'A':'A','B':'B','room_A':'A','room_B':'B'};
+/* ======================================== */
+
+const rooms=[
+ {id:'SS',n:'Студентска служба',r:[0,0,6,4],cap:3,base:21.5,fl:'stone'},
+ {id:'K1',n:'Кабинет 1',r:[6,0,5,4],cap:3,base:22,fl:'wood'},
+ {id:'K2',n:'Кабинет 2',r:[11,0,5,4],cap:3,base:22,fl:'wood'},
+ {id:'SRV',n:'Серверска соба',r:[16,0,4,4],cap:1,base:23,fl:'tile'},
+ {id:'HOD',n:'Ходник',r:[0,4,20,2],cap:4,base:21,fl:'carpet'},
+ {id:'A',n:'Училница A',r:[0,6,8,6],cap:18,base:22,fl:'wood'},
+ {id:'B',n:'Лабораторија B',r:[8,6,5,6],cap:8,base:22.5,fl:'tile'},
+ {id:'K3',n:'Кабинет 3',r:[13,6,4,6],cap:3,base:22,fl:'wood'},
+ {id:'WC',n:'Тоалет',r:[17,6,3,6],cap:2,base:21,fl:'tile'}
+];
+const ACTS=[['ventilation','Вентилација'],['heating','Греење'],['cooling','Ладење'],['lighting','Осветлување']];
+document.getElementById('codes').textContent=rooms.map(r=>r.id+' ('+r.n+')').join(', ');
+const occF=r=>r.occTxt||(r.occ+'/'+r.cap);
+const M={
+ t:{l:'Температура',a:15,b:32,f:r=>r.t.toFixed(1)+' °C',u:'°C',v:r=>r.t},
+ hum:{l:'Влажност',a:20,b:80,f:r=>Math.round(r.hum)+' %',u:'%',v:r=>r.hum},
+ lux:{l:'Светлина',a:0,b:800,f:r=>Math.round(r.lux)+' lux',u:'lux',v:r=>r.lux},
+ occ:{l:'Зафатеност',a:0,b:1,f:occF,u:'',v:r=>r.occ/r.cap},
+ pw:{l:'Моќност',a:0,b:3800,f:r=>Math.round(r.pw)+' W',u:'W',v:r=>r.pw}
+};
+let metric='t',sel='A',wallH=1.2,showHeat=true,mode='sim',pollT=null,apiIds=[];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const OX=-10,OZ=-6;
+rooms.forEach(r=>{r.t=r.base+Math.random();r.hum=45+Math.random()*10;r.lux=350;r.occ=Math.floor(Math.random()*(r.cap+1));r.pw=0;r.act={};r.h={t:[],hum:[],lux:[],occ:[],pw:[]};r.al=false;r.live=false;r.ts=null;r.occTxt=''});
+
+/* ---------- сцена ---------- */
+const stage=document.querySelector('.stage'),host=document.getElementById('v'),labs=document.getElementById('labels');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+host.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(42,1,0.1,200);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2.1;ctl.minDistance=4;ctl.maxDistance=45;
+function resetView(){cam.position.set(2,15,17);ctl.target.set(0,0,0.5);ctl.update()}
+resetView();
+scene.add(new THREE.HemisphereLight(0xf4f7ff,0x7a8090,0.75));
+const sun=new THREE.DirectionalLight(0xfff4e6,0.85);sun.position.set(9,18,7);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-14,right:14,top:10,bottom:-10,near:1,far:50});sun.shadow.bias=-0.0005;
+scene.add(sun);
+
+function std(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o||{}))}
+const mat={wall:std(0xf1f0ec,{roughness:.9}),glass:std(0xa9cdf0,{transparent:true,opacity:.28,roughness:.1,metalness:.1}),wood:std(0xb98d5e),door:std(0x9a7048),dark:std(0x2c313b),scr:std(0x0d0f13,{roughness:.3}),steel:std(0xb7bdc7,{metalness:.5,roughness:.4}),white:std(0xf5f5f3),count:std(0xe3ded3),rack:std(0x1b1f27,{roughness:.5}),pot:std(0x8b6a50),leaf:std(0x3f8a4c),sofa:std(0x4f6c8f),ceram:std(0xfafafa,{roughness:.3}),board:std(0xffffff,{roughness:.2}),led:new THREE.MeshBasicMaterial({color:0x35e07a}),ledB:new THREE.MeshBasicMaterial({color:0x4aa8ff}),body:std(0x3b4a66),skin:std(0xd9b08f),slab:std(0x9aa2b0)};
+
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(90,90),std(0xb3bac4,{roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-0.32;ground.receiveShadow=true;scene.add(ground);
+const slab=new THREE.Mesh(new THREE.BoxGeometry(20.6,0.3,12.6),mat.slab);slab.position.y=-0.16;slab.receiveShadow=true;scene.add(slab);
+
+function box(w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x+OX,y+h/2,z+OZ);o.castShadow=o.receiveShadow=true;scene.add(o);return o}
+function cyl(r1,r2,h,x,y,z,m,s){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,s||20),m);o.position.set(x+OX,y+h/2,z+OZ);o.castShadow=o.receiveShadow=true;scene.add(o);return o}
+
+/* ---------- подни текстури ---------- */
+function tex(kind){
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  if(kind==='wood'){for(let y=0;y<8;y++){let x=-(y%2)*70;while(x<256){const l=70+Math.random()*90,s=150+Math.random()*28|0;g.fillStyle='rgb('+(s+45)+','+(s+5)+','+(s-40)+')';g.fillRect(x,y*32,l,32);g.fillStyle='rgba(60,35,15,.35)';g.fillRect(x,y*32,1.5,32);x+=l}g.fillStyle='rgba(60,35,15,.3)';g.fillRect(0,y*32,256,1.5)}}
+  else if(kind==='tile'){g.fillStyle='#e8eaee';g.fillRect(0,0,256,256);g.strokeStyle='#b9bfc9';g.lineWidth=3;for(let i=0;i<=256;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.moveTo(0,i);g.lineTo(256,i);g.stroke()}}
+  else if(kind==='carpet'){g.fillStyle='#6f7684';g.fillRect(0,0,256,256);for(let i=0;i<5000;i++){const v=95+Math.random()*40|0;g.fillStyle='rgb('+v+','+(v+4)+','+(v+14)+')';g.fillRect(Math.random()*256,Math.random()*256,2,2)}}
+  else{g.fillStyle='#d9d4ca';g.fillRect(0,0,256,256);for(let i=0;i<1500;i++){const v=195+Math.random()*30|0;g.fillStyle='rgba('+v+','+(v-4)+','+(v-12)+',.6)';g.fillRect(Math.random()*256,Math.random()*256,3,3)}g.strokeStyle='#bdb6a8';g.lineWidth=2;g.strokeRect(0,0,256,128);g.strokeRect(0,128,256,128);g.beginPath();g.moveTo(128,0);g.lineTo(128,256);g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;
+}
+const TX={wood:tex('wood'),tile:tex('tile'),carpet:tex('carpet'),stone:tex('stone')};
+
+/* ---------- ѕидови, прозорци, врати ---------- */
+const parts=[];
+function part(m,y0,y1){m.castShadow=m.receiveShadow=true;parts.push({m,y0,y1});scene.add(m)}
+function seg(x1,z1,x2,z2,ext){
+  const len=Math.hypot(x2-x1,z2-z1);if(len<0.05)return;
+  const geo=new THREE.BoxGeometry(x1===x2?0.15:len+0.15,1,z1===z2?0.15:len+0.15);
+  const at=m=>{m.position.set((x1+x2)/2+OX,0,(z1+z2)/2+OZ);return m};
+  if(ext){part(at(new THREE.Mesh(geo,mat.wall)),0,0.9);const gl=at(new THREE.Mesh(new THREE.BoxGeometry(x1===x2?0.05:len,1,z1===z2?0.05:len),mat.glass));parts.push({m:gl,y0:0.9,y1:2.3});scene.add(gl);part(at(new THREE.Mesh(geo,mat.wall)),2.3,2.8)}
+  else part(at(new THREE.Mesh(geo,mat.wall)),0,2.8);
+}
+const isExt=(x1,z1,x2,z2)=>(z1===z2&&(z1===0||z1===12))||(x1===x2&&(x1===0||x1===20));
+function door(c,zz,s){
+  const t=1.2,dx=Math.cos(t)*0.45,dz=s*Math.sin(t)*0.45;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(0.9,1,0.05),mat.door);
+  m.position.set(c-0.48+dx+OX,0,zz+dz+OZ);m.rotation.y=-Math.atan2(dz,dx);part(m,0,2.1);
+}
+rooms.forEach(r=>{
+  if(r.id==='HOD')return;
+  const [x,z,w,d]=r.r,cx=x+w/2;
+  [[x,z,x+w,z,z===6],[x,z+d,x+w,z+d,z+d===4]].forEach(([a,b,c,e,dr])=>{
+    if(dr){seg(a,b,cx-0.5,e,false);seg(cx+0.5,b,c,e,false);door(cx,b,z===6?1:-1)}else seg(a,b,c,e,isExt(a,b,c,e));
+  });
+  seg(x,z,x,z+d,isExt(x,z,x,z+d));seg(x+w,z,x+w,z+d,isExt(x+w,z,x+w,z+d));
+});
+seg(0,4,0,6,true);seg(20,4,20,6,true);
+
+/* ---------- мебел ---------- */
+function chair(x,z,bx,bz){
+  cyl(.25,.25,.04,x,0,z,mat.dark);cyl(.03,.03,.42,x,.04,z,mat.steel,8);
+  box(.48,.07,.48,x,.44,z,mat.dark);
+  box(bx?.06:.46,.5,bx?.46:.06,x+bx*.22,.5,z+bz*.22,mat.dark);
+}
+function desk(x,z,s){
+  box(1.4,.04,.7,x,.72,z,mat.wood);box(.04,.72,.64,x-.66,0,z,mat.steel);box(.04,.72,.64,x+.66,0,z,mat.steel);
+  box(.58,.36,.03,x,.84,z-s*.2,mat.scr);box(.05,.1,.05,x,.76,z-s*.22,mat.steel);
+  box(.42,.015,.14,x,.76,z+s*.08,mat.dark);
+  chair(x,z+s*.75,0,s);
+}
+function plant(x,z){cyl(.18,.14,.38,x,0,z,mat.pot);const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.36,1),mat.leaf);l.position.set(x+OX,.78,z+OZ);l.castShadow=true;scene.add(l)}
+// студентска служба
+box(2.6,1.05,.55,3,0,2.4,mat.count);box(2.7,.04,.7,3,1.05,2.4,mat.wood);chair(3,1.6,0,-1);box(.5,.32,.03,3,.78,2.0,mat.scr);
+box(.85,.42,2.0,.55,0,1.4,mat.sofa);box(.2,.4,2.0,.2,.42,1.4,mat.sofa);plant(5.5,.5);plant(.5,3.4);
+// кабинети
+desk(7.2,.45,1);desk(9.6,.45,1);plant(10.6,3.4);
+desk(12.2,.45,1);desk(14.6,.45,1);box(1.0,1.2,.4,15.4,0,3.7,mat.white);
+desk(14,11.55,-1);desk(16,11.55,-1);box(.35,1.8,1.2,16.8,0,8,mat.white);plant(13.4,6.5);
+// серверска
+[16.7,17.4,18.1].forEach(x=>{box(.62,2.0,1.0,x,0,.9,mat.rack);for(let i=0;i<6;i++){const l=box(.04,.03,.01,x-.2+(i%3)*.08,.5+i*.22,1.41,i%2?mat.ledB:mat.led);l.castShadow=false}});
+box(.25,.7,1.1,19.8,1.7,2.6,mat.white);
+// училница A: табла, катедра, клупи
+box(.05,1.1,2.8,.1,.9,9,mat.board);box(.07,.06,2.9,.1,.84,9,mat.steel);
+box(.7,.04,1.4,1.5,.72,9,mat.wood);box(.66,.72,.04,1.5,0,8.33,mat.wood);box(.66,.72,.04,1.5,0,9.67,mat.wood);box(.3,.25,.03,1.4,.76,9.3,mat.scr);chair(.85,9,-1,0);
+[3.0,4.6,6.2].forEach(x=>[7.3,9.0,10.7].forEach(z=>{box(.55,.04,1.2,x,.72,z,mat.wood);box(.5,.72,.04,x,0,z-.56,mat.steel);box(.5,.72,.04,x,0,z+.56,mat.steel);chair(x+.55,z-.3,1,0);chair(x+.55,z+.3,1,0)}));
+plant(7.5,11.5);
+// лабораторија B
+desk(9.2,11.55,-1);desk(11.6,11.55,-1);desk(9.2,9.2,-1);desk(11.6,9.2,-1);box(.4,1.8,1.0,12.75,0,7.2,mat.white);
+// тоалет
+[18,19].forEach(x=>box(.05,2.0,2.0,x,0,11,mat.white));[17.5,18.5,19.5].forEach(x=>box(.38,.42,.55,x,0,11.65,mat.ceram));
+box(.5,.85,1.4,19.72,0,7.6,mat.ceram);
+// ходник
+plant(19.5,5);plant(8,5.6);
+
+/* ---------- простории: под, топлинска мапа, сензор, светла, луѓе ---------- */
+const pick=[];
+const pGeo=new THREE.CylinderGeometry(.14,.11,.9,12),hGeo=new THREE.SphereGeometry(.12,14,10),lampGeo=new THREE.BoxGeometry(1.1,.04,.3);
+rooms.forEach(r=>{
+  const [x,z,w,d]=r.r;r.cx=x+w/2+OX;r.cz=z+d/2+OZ;
+  const t=TX[r.fl].clone();t.needsUpdate=true;t.repeat.set(w/2,d/2);
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(w-0.08,d-0.08),std(0xffffff,{map:t,roughness:.85}));
+  f.rotation.x=-Math.PI/2;f.position.set(r.cx,0.005,r.cz);f.receiveShadow=true;f.userData.id=r.id;scene.add(f);pick.push(f);
+  const o=new THREE.Mesh(new THREE.PlaneGeometry(w-0.1,d-0.1),new THREE.MeshBasicMaterial({color:0x888888,transparent:true,opacity:.42,depthWrite:false}));
+  o.rotation.x=-Math.PI/2;o.position.set(r.cx,0.02,r.cz);o.renderOrder=1;scene.add(o);r.ov=o;
+  const dev=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.05,.2,.13),mat.white);const led=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),new THREE.MeshBasicMaterial({color:0x22c55e}));led.position.set(.04,.05,0);dev.add(b,led);
+  dev.position.set(x+.1+OX,1.5,z+.55+OZ);scene.add(dev);r.dev=dev;r.led=led;
+  r.lampMat=new THREE.MeshStandardMaterial({color:0xdddddd,emissive:0x000000});r.lamps=[];
+  const nl=Math.max(1,Math.round(w*d/10));
+  for(let i=0;i<nl;i++){const l=new THREE.Mesh(lampGeo,r.lampMat);l.position.set(x+OX+w*(i+.5)/nl,2.72,r.cz);scene.add(l);r.lamps.push(l)}
+  r.ppl=[];
+  for(let i=0;i<r.cap;i++){const g=new THREE.Group();const bd=new THREE.Mesh(pGeo,mat.body);bd.position.y=.45;bd.castShadow=true;const hd=new THREE.Mesh(hGeo,mat.skin);hd.position.y=1.03;hd.castShadow=true;g.add(bd,hd);g.userData.tg=new THREE.Vector3();g.visible=false;scene.add(g);r.ppl.push(g)}
+  const el=document.createElement('div');el.className='lab';el.innerHTML='<span></span><b></b>';el.firstChild.textContent=r.n;labs.appendChild(el);r.lab=el;
+});
+function wander(r,g){const [x,z,w,d]=r.r;g.userData.tg.set(x+0.6+Math.random()*(w-1.2)+OX,0,z+0.6+Math.random()*(d-1.2)+OZ)}
+function setWalls(){
+  parts.forEach(p=>{const lo=p.y0,hi=Math.min(p.y1,wallH);if(hi<=lo+0.01){p.m.visible=false;return}p.m.visible=true;p.m.scale.y=hi-lo;p.m.position.y=(lo+hi)/2});
+  rooms.forEach(r=>{r.dev.position.y=Math.min(1.5,wallH-0.2);r.lamps.forEach(l=>l.visible=wallH>2)});
+}
+setWalls();
+
+/* ---------- бои и панел ---------- */
+const noData=r=>mode==='api'&&!r.live;
+function norm(r){const m=M[metric];return Math.max(0,Math.min(1,(m.v(r)-m.a)/(m.b-m.a)))}
+function heat(t){return 'hsl('+Math.round(220-220*t)+', 72%, 52%)'}
+function paint(){rooms.forEach(r=>{r.col=noData(r)?'#9aa3b2':heat(norm(r));r.ov.material.color.set(r.col);r.ov.visible=showHeat})}
+
+const list=document.getElementById('list');
+list.innerHTML=rooms.map(r=>'<li id="li-'+r.id+'"><button data-id="'+r.id+'"><span class="dot"></span><span></span><span class="num"></span></button></li>').join('');
+rooms.forEach(r=>{list.querySelector('#li-'+r.id+' button span:nth-child(2)').textContent=r.n});
+list.addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(b.dataset.id)});
+
+const logEl=document.getElementById('log');let logN=0;
+const hhmm=()=>new Date().toTimeString().slice(0,8);
+function log(msg,red){
+  if(!logN)logEl.innerHTML='';logN++;
+  const li=document.createElement('li'),t=document.createElement('time'),s=document.createElement('span');t.textContent=hhmm();s.textContent=msg;if(red)s.className='r';li.append(t,s);logEl.prepend(li);
+  while(logEl.children.length>8)logEl.lastChild.remove();
+}
+function fmtTs(ts){
+  if(ts==null||ts==='')return '–';
+  if(typeof ts==='number'){const d=new Date(ts<1e12?ts*1000:ts);return isNaN(d)?String(ts):d.toTimeString().slice(0,8)}
+  const s=String(ts),m=s.match(/(\d{2}:\d{2}:\d{2})/);return m?m[1]:s.slice(0,19);
+}
+function select(id){sel=id;renderSide()}
+function renderSide(){
+  rooms.forEach(r=>{
+    const b=list.querySelector('#li-'+r.id+' button');b.classList.toggle('on',r.id===sel);b.parentNode.classList.toggle('al',r.al);
+    b.querySelector('.dot').style.background=r.col;const v=noData(r)?'нема податоци':M[metric].f(r);b.querySelector('.num').textContent=v;
+    r.lab.querySelector('b').textContent=noData(r)?'–':M[metric].f(r);r.lab.classList.toggle('al',r.al);r.lab.classList.toggle('sel',r.id===sel);r.lab.classList.toggle('live',mode==='api'&&r.live);
+  });
+  const r=rooms.find(x=>x.id===sel),nd=noData(r);
+  document.getElementById('dName').textContent=r.n+(mode==='api'&&r.live?' · во живо':'');
+  document.getElementById('dT').textContent=nd?'–':r.t.toFixed(1)+' °C';
+  document.getElementById('dH').textContent=nd?'–':Math.round(r.hum)+' %';
+  document.getElementById('dL').textContent=nd?'–':Math.round(r.lux)+' lux';
+  document.getElementById('dO').textContent=nd?'–':occF(r);
+  document.getElementById('dP').textContent=nd?'–':Math.round(r.pw)+' W';
+  document.getElementById('dTs').textContent=mode==='api'?fmtTs(r.ts):'сим.';
+  document.getElementById('acts').innerHTML=ACTS.map(([k,l])=>'<span class="'+(!nd&&r.act[k]?'on':'')+'">'+l+(!nd&&r.act[k]?' вкл.':' искл.')+'</span>').join('');
+  const st=document.getElementById('status');
+  st.textContent=nd?'Backend-от не врати податоци за оваа просторија.':r.al?('⚠ '+r.why):'Состојба: нормална';st.style.color=r.al&&!nd?'var(--red)':'';
+  document.getElementById('sparkL').textContent=M[metric].l+', последни '+r.h[metric].length+' мерења';
+  drawSpark();
+}
+const sv=document.getElementById('spark');
+function drawSpark(){
+  const r=rooms.find(x=>x.id===sel),h=r.h[metric],W=sv.clientWidth,H=sv.clientHeight;if(!W||h.length<2){sv.innerHTML='';return}
+  let lo=Math.min(...h),hi=Math.max(...h);const sp={t:.5,hum:2,lux:20,occ:.5,pw:50}[metric];if(hi-lo<sp*2){const m=(hi+lo)/2;lo=m-sp;hi=m+sp}
+  const X=i=>4+i/119*(W-8),Y=v=>H-18-(v-lo)/(hi-lo)*(H-30);
+  const pts=h.map((v,i)=>X(i+120-h.length).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+  const fmt=v=>metric==='t'?v.toFixed(1):metric==='occ'?v.toFixed(2):Math.round(v);
+  sv.innerHTML='<line x1="0" x2="'+W+'" y1="'+(H-18)+'" y2="'+(H-18)+'" stroke="var(--line)"/><polyline points="'+pts+'" fill="none" stroke="#1240e0" stroke-width="2" stroke-linejoin="round"/><circle cx="'+X(119)+'" cy="'+Y(h[h.length-1])+'" r="4" fill="#1240e0"/><text x="4" y="'+(H-3)+'" font-size="12" fill="var(--mut)">мин '+fmt(Math.min(...h))+'</text><text x="'+(W-4)+'" y="'+(H-3)+'" font-size="12" fill="var(--mut)" text-anchor="end">макс '+fmt(Math.max(...h))+' '+M[metric].u+'</text>';
+}
+const roSpark=new ResizeObserver(drawSpark);roSpark.observe(sv);
+
+/* ---------- податоци ---------- */
+function evaluate(){
+  rooms.forEach(r=>{
+    const nd=noData(r);
+    if(!nd){r.h.t.push(r.t);r.h.hum.push(r.hum);r.h.lux.push(r.lux);r.h.occ.push(r.occ/r.cap);r.h.pw.push(r.pw);for(const k in r.h)if(r.h[k].length>120)r.h[k].shift()}
+    const why=nd?'':r.t>27?'Висока температура ('+r.t.toFixed(1)+' °C)':r.t<18?'Ниска температура ('+r.t.toFixed(1)+' °C)':r.hum>70?'Висока влажност ('+Math.round(r.hum)+' %)':'';
+    const was=r.al;r.al=!!why;r.why=why;
+    if(r.al&&!was)log(r.n+': '+why,true);if(!r.al&&was)log(r.n+': вратено во нормала',false);
+    r.led.material.color.set(nd?0x8a93a3:r.al?0xff3b30:0x22c55e);
+    const lit=!nd&&r.act.lighting;r.lampMat.emissive.set(lit?0xfff1c2:0x000000);r.lampMat.emissiveIntensity=lit?1.2:0;
+    const n=nd?0:r.occ;
+    r.ppl.forEach((g,i)=>{const on=i<n;if(on&&!g.visible){g.visible=true;wander(r,g);g.position.copy(g.userData.tg)}else if(!on)g.visible=false;if(on&&Math.random()<.3)wander(r,g)});
+  });
+  paint();renderSide();
+}
+function controlLogic(r){ // иста логика како во Wokwi кодот
+  const a=r.act;
+  if(r.hum>65)a.ventilation=true;else if(r.hum<55)a.ventilation=false;
+  if(r.t<20){a.heating=true;a.cooling=false}else if(r.t>27){a.cooling=true;a.heating=false}else if(r.t>=23&&r.t<=24){a.heating=false;a.cooling=false}
+  if(r.occ>0&&r.lux<300)a.lighting=true;else if(r.lux>400||r.occ===0)a.lighting=false;
+  r.pw=(a.ventilation?100:0)+(a.heating?2000:0)+(a.cooling?1500:0)+(a.lighting?200:0);
+}
+function simulate(){
+  const day=(Date.now()/60000)%1;
+  rooms.forEach(r=>{
+    if(Math.random()<.3)r.occ=Math.max(0,Math.min(r.cap,r.occ+(Math.random()<.5?-1:1)*(r.cap>8?2:1)));
+    const tg=r.base+r.occ*0.15+(r.act.heating?1.5:0)-(r.act.cooling?2:0);
+    r.t+=(tg-r.t)*0.12+(Math.random()-.5)*0.15;
+    r.hum+=((45+r.occ/r.cap*30)-(r.act.ventilation?15:0)-r.hum)*0.08+(Math.random()-.5)*1.2;
+    r.lux=Math.max(0,(r.fl==='carpet'?150:420)*(0.4+0.6*Math.abs(Math.sin(day*Math.PI)))+(r.act.lighting?300:0)+(Math.random()-.5)*20);
+    controlLogic(r);r.occTxt='';
+  });
+  evaluate();
+}
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+const isOn=v=>v===true||v===1||v==='1'||/^(on|true|yes|вкл)/i.test(String(v));
+function applyOne(r,j){
+  const t=num(j.temperature??j.temp),h=num(j.humidity??j.hum),l=num(j.light??j.lux),p=num(j.power_w??j.power);
+  if(t!==null)r.t=t;if(h!==null)r.hum=h;if(l!==null)r.lux=l;if(p!==null)r.pw=p;
+  const o=j.occupancy??j.occupied??j.motion;
+  if(typeof o==='number'&&o>1){r.occ=Math.min(r.cap,Math.round(o));r.occTxt=''}
+  else if(o!==undefined&&o!==null){const on=isOn(o);r.occ=on?Math.max(1,Math.ceil(r.cap/3)):0;r.occTxt=on?'зафатена':'празна'}
+  ACTS.forEach(([k])=>{if(j[k]!==undefined)r.act[k]=isOn(j[k])});
+  if(p===null)controlLogic(r);
+  r.ts=j.timestamp??j.time??j.created_at??null;r.live=true;
+}
+const msg=document.getElementById('connMsg');
+const base=()=>document.getElementById('url').value.trim().replace(/\/+$/,'');
+async function getJSON(path){const res=await fetch(base()+path,{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status+' на '+path);return res.json()}
+async function discover(){
+  try{
+    const j=await getJSON(API.list);const arr=Array.isArray(j)?j:(j&&(j.rooms||j.data))||[];
+    apiIds=arr.map(x=>x&&typeof x==='object'?String(x.room_id??x.id??x.code??x.name??''):String(x)).filter(Boolean);
+  }catch(e){apiIds=[];throw e}
+  if(!apiIds.length)apiIds=Object.keys(ROOM_MAP);
+}
+async function poll(){
+  let ok=0;const miss=[],fail=[];
+  await Promise.all(apiIds.map(async id=>{
+    const r=rooms.find(x=>x.id===(ROOM_MAP[id]||id));if(!r){miss.push(id);return}
+    try{
+      let j=await getJSON(API.latest.replace('{id}',encodeURIComponent(id)));
+      if(j&&j.data)j=j.data;if(Array.isArray(j))j=j[j.length-1];if(j&&j.telemetry)j=j.telemetry;if(j&&j.payload)j=j.payload;
+      if(!j||typeof j!=='object')throw new Error('празно');applyOne(r,j);ok++;
+    }catch(e){fail.push(id)}
+  }));
+  evaluate();
+  let s=ok?'✓ '+hhmm()+': податоци за '+ok+' '+(ok===1?'просторија':'простории')+'.':'✗ '+hhmm()+': ниту една просторија не врати податоци.';
+  if(fail.length)s+=' Без податоци: '+fail.join(', ')+'.';
+  if(miss.length)s+=' ID што ги нема во моделот (додајте ги во ROOM_MAP): '+miss.join(', ')+'.';
+  msg.textContent=s;msg.style.color=ok?'var(--ok)':'var(--red)';
+}
+async function start(){
+  msg.textContent='Се поврзува со '+base()+'…';msg.style.color='';
+  try{await discover()}catch(e){msg.textContent='✗ Не може да се прочита '+base()+API.list+' ('+(e.message||'грешка')+'). Проверете дали backend-от работи и дали е вклучен CORS.';msg.style.color='var(--red)';return}
+  await poll();
+  const s=Math.max(1,Math.min(60,+document.getElementById('ivl').value||3));pollT=setInterval(poll,s*1000);
+}
+function setMode(m){
+  mode=m;clearInterval(pollT);pollT=null;
+  document.getElementById('srcSim').setAttribute('aria-pressed',m==='sim');document.getElementById('srcApi').setAttribute('aria-pressed',m==='api');
+  document.getElementById('srcLbl').textContent=m==='sim'?'симулација':'FastAPI';
+  rooms.forEach(r=>{r.live=false;r.ts=null;r.occTxt='';for(const k in r.h)r.h[k]=[]});
+  if(m==='api')start();else{msg.textContent='Се користат симулирани податоци.';msg.style.color='';simulate()}
+  evaluate();
+  try{localStorage.setItem('dt-base',document.getElementById('url').value)}catch(e){}
+}
+try{const u=localStorage.getItem('dt-base');if(u)document.getElementById('url').value=u}catch(e){}
+document.getElementById('srcSim').addEventListener('click',()=>setMode('sim'));
+document.getElementById('srcApi').addEventListener('click',()=>setMode('api'));
+document.getElementById('ivl').addEventListener('change',()=>{if(mode==='api')setMode('api')});
+
+/* ---------- контроли ---------- */
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{
+  metric=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const m=M[metric];document.getElementById('lgT').textContent=m.l;
+  document.getElementById('lgA').textContent=metric==='occ'?'празно':m.a+' '+m.u;document.getElementById('lgB').textContent=metric==='occ'?'полно':m.b+' '+m.u;
+  paint();renderSide();
+}));
+const hb=document.getElementById('heat');hb.addEventListener('click',()=>{showHeat=!showHeat;hb.setAttribute('aria-pressed',showHeat);paint()});
+const wb=document.getElementById('walls');
+wb.addEventListener('click',()=>{wallH=wallH<2?2.8:1.2;wb.textContent=wallH<2?'Високи ѕидови':'Ниски ѕидови';setWalls()});
+document.getElementById('reset').addEventListener('click',resetView);
+
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+  const b=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
+  ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(pick)[0];if(hit)select(hit.object.userData.id);
+});
+
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const roStage=new ResizeObserver(size);roStage.observe(stage);size();
+
+const pv=new THREE.Vector3();
+function loop(t){
+  requestAnimationFrame(loop);ctl.update();
+  rooms.forEach(r=>{
+    r.ppl.forEach(g=>{if(!g.visible)return;const p=g.position,tg=g.userData.tg;if(reduce){p.copy(tg);return}const dx=tg.x-p.x,dz=tg.z-p.z,dd=Math.hypot(dx,dz);if(dd>0.02){const s=Math.min(dd,0.012);p.x+=dx/dd*s;p.z+=dz/dd*s;g.rotation.y=Math.atan2(dx,dz)}});
+    if(r.al&&showHeat){r.ov.material.color.set(0xff3b30);r.ov.material.opacity=reduce?.5:.35+.2*Math.sin(t/180)}else{r.ov.material.color.set(r.col);r.ov.material.opacity=.42}
+    r.led.scale.setScalar(r.al&&!reduce?1+.5*Math.sin(t/120):1);
+  });
+  renderer.render(scene,cam);
+  const w=stage.clientWidth,h=stage.clientHeight;
+  rooms.forEach(r=>{pv.set(r.cx,wallH+0.4,r.cz).project(cam);const el=r.lab;if(pv.z>1){el.style.display='none';return}el.style.display='';el.style.transform='translate('+((pv.x+1)/2*w).toFixed(0)+'px,'+((1-pv.y)/2*h).toFixed(0)+'px) translate(-50%,-50%)'});
+}
+for(let i=0;i<40;i++)simulate();
+requestAnimationFrame(loop);
+document.getElementById('clock').textContent=hhmm();
+setInterval(()=>{document.getElementById('clock').textContent=hhmm();if(mode==='sim')simulate()},1500);
+}
+</script>
+</body>
+</html>

@@ -1,7 +1,3 @@
-"""
-Gi pecati dostapnite System One modeli. Ne bara API kluc.
-    python list_models.py
-"""
 
 import json
 import urllib.request

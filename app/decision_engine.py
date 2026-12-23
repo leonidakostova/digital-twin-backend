@@ -1,7 +1,3 @@
-"""
-'Mozokot' na digital twin-ot: ja prakja sostojbata na sobata
-do System One (Jev/Clef) i dobiva strukturirani odluki nazad.
-"""
 
 import json
 import urllib.error
@@ -15,7 +11,7 @@ class DecisionError(Exception):
     pass
 
 
-# Sekoe prasanje kosta krediti, zatoa samo 3.
+
 QUESTIONS = {
     "action": {
         "type": "choice",
